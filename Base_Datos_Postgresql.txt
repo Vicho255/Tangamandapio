@@ -1,0 +1,134 @@
+-- =====================================================
+-- 1. TABLA usuarios
+-- =====================================================
+CREATE TABLE usuarios (
+    id_usuario SERIAL PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    email VARCHAR(120) UNIQUE NOT NULL,
+    contrasena_hash VARCHAR(255) NOT NULL,  -- BCrypt
+    fecha_registro TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    ultimo_acceso TIMESTAMP WITH TIME ZONE,
+    activo BOOLEAN DEFAULT TRUE
+);
+
+-- =====================================================
+-- 2. TABLA categorias (personalizables por usuario)
+-- =====================================================
+CREATE TABLE categorias (
+    id_categoria SERIAL PRIMARY KEY,
+    nombre VARCHAR(60) NOT NULL,
+    descripcion TEXT,
+    color_hex CHAR(7) DEFAULT '#808080',
+    id_usuario INTEGER NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    UNIQUE (nombre, id_usuario)  -- Cada usuario solo puede tener una categoría con el mismo nombre
+);
+
+-- =====================================================
+-- 3. TABLA tareas (CRUD principal)
+-- =====================================================
+CREATE TABLE tareas (
+    id_tarea SERIAL PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    descripcion TEXT,
+    fecha_vencimiento DATE,
+    estado VARCHAR(20) DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'completada', 'cancelada')),
+    prioridad INTEGER DEFAULT 2 CHECK (prioridad BETWEEN 1 AND 5), -- 5 = máxima
+    id_usuario INTEGER NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    id_categoria INTEGER REFERENCES categorias(id_categoria) ON DELETE SET NULL,
+    fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    fecha_actualizacion TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- 4. TABLA recordatorios (notificaciones programadas)
+-- =====================================================
+CREATE TABLE recordatorios (
+    id_recordatorio SERIAL PRIMARY KEY,
+    id_tarea INTEGER NOT NULL REFERENCES tareas(id_tarea) ON DELETE CASCADE,
+    fecha_hora TIMESTAMP WITH TIME ZONE NOT NULL,
+    mensaje TEXT,
+    tipo VARCHAR(30) DEFAULT 'email' CHECK (tipo IN ('email', 'push', 'sms')),
+    enviado BOOLEAN DEFAULT FALSE,
+    fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- =====================================================
+-- Índices para mejorar rendimiento
+-- =====================================================
+CREATE INDEX idx_tareas_usuario_estado ON tareas (id_usuario, estado);
+CREATE INDEX idx_tareas_fecha_vencimiento ON tareas (fecha_vencimiento);
+CREATE INDEX idx_recordatorios_fecha_envio ON recordatorios (fecha_hora) WHERE enviado = FALSE;
+CREATE INDEX idx_categorias_usuario ON categorias (id_usuario);
+
+-- =====================================================
+-- Trigger para actualizar fecha_actualizacion en tareas
+-- =====================================================
+CREATE OR REPLACE FUNCTION actualizar_fecha_actualizacion()
+RETURNS TRIGGER AS $$
+BEGIN
+    NEW.fecha_actualizacion = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trigger_actualizar_tarea
+BEFORE UPDATE ON tareas
+FOR EACH ROW
+EXECUTE FUNCTION actualizar_fecha_actualizacion();
+
+INSERT INTO tareas (titulo, descripcion, fecha_vencimiento, prioridad, id_usuario, id_categoria)
+VALUES ('Diseñar landing page', 'Prototipo en Figma', '2026-06-28', 3, 1, 2);
+
+-- Listar todas las tareas de un usuario con su categoría y recordatorios pendientes
+SELECT 
+    t.id_tarea,
+    t.titulo,
+    t.descripcion,
+    t.fecha_vencimiento,
+    t.estado,
+    t.prioridad,
+    c.nombre AS categoria,
+    c.color_hex AS color_categoria,
+    COUNT(r.id_recordatorio) FILTER (WHERE r.enviado = FALSE) AS recordatorios_pendientes
+FROM tareas t
+LEFT JOIN categorias c ON t.id_categoria = c.id_categoria
+LEFT JOIN recordatorios r ON t.id_tarea = r.id_tarea
+WHERE t.id_usuario = 1
+GROUP BY t.id_tarea, c.nombre, c.color_hex
+ORDER BY t.fecha_vencimiento ASC NULLS LAST, t.prioridad DESC;
+
+UPDATE tareas
+SET titulo = 'Diseñar landing page (v2)',
+    descripcion = 'Actualizar con nueva paleta de colores',
+    fecha_vencimiento = '2026-07-01',
+    prioridad = 4,
+    id_categoria = 3,
+    estado = 'pendiente'
+WHERE id_tarea = 10 AND id_usuario = 1;  -- Seguridad: validar propietario
+
+DELETE FROM tareas
+WHERE id_tarea = 10 AND id_usuario = 1;
+
+SELECT * FROM tareas
+WHERE id_usuario = 1 AND estado = 'pendiente'
+ORDER BY fecha_vencimiento;
+
+SELECT * FROM tareas
+WHERE id_usuario = 1
+  AND (titulo ILIKE '%landing%' OR descripcion ILIKE '%landing%');
+
+  SELECT * FROM tareas
+WHERE id_usuario = 1
+  AND estado != 'completada'
+  AND fecha_vencimiento < CURRENT_DATE;
+
+  SELECT r.*, t.titulo, u.email
+FROM recordatorios r
+JOIN tareas t ON r.id_tarea = t.id_tarea
+JOIN usuarios u ON t.id_usuario = u.id_usuario
+WHERE r.enviado = FALSE AND r.fecha_hora <= NOW();
+
+INSERT INTO recordatorios (id_tarea, fecha_hora, mensaje, tipo)
+VALUES (10, '2026-06-25 09:00:00-04', 'Revisar el diseño antes de la reunión', 'email');
+
+UPDATE recordatorios SET enviado = TRUE WHERE id_recordatorio = 5;

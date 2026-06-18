@@ -354,5 +354,9 @@
         <span style="font-size: 0.75rem;"><i class="fas fa-laptop-code"></i> Interfaz optimizada · Presentación del equipo de desarrollo</span>
     </div>
 </div>
+
+<img src="vscode-remote://codespaces%2Bideal-fishstick-px7wgqpr46gcrx5w/workspaces/Tangamandapio/Captura%20de%20pantalla%202026-06-17%20133544.png" alt="Mockup de La App">
+<img src="vscode-remote://codespaces%2Bideal-fishstick-px7wgqpr46gcrx5w/workspaces/Tangamandapio/Captura%20de%20pantalla%202026-06-17%20133509.png" alt="Mockup de Agregar/Editar Tarea">
+
 </body>
 </html>
