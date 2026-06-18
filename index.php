@@ -355,8 +355,9 @@
     </div>
 </div>
 
-<img src="vscode-remote://codespaces%2Bideal-fishstick-px7wgqpr46gcrx5w/workspaces/Tangamandapio/Captura%20de%20pantalla%202026-06-17%20133544.png" alt="Mockup de La App">
-<img src="vscode-remote://codespaces%2Bideal-fishstick-px7wgqpr46gcrx5w/workspaces/Tangamandapio/Captura%20de%20pantalla%202026-06-17%20133509.png" alt="Mockup de Agregar/Editar Tarea">
+<a href="https://ibb.co/v6WsZy6Y"><img src="https://i.ibb.co/rRhb48Rs/Captura-de-pantalla-2026-06-17-133544.png" alt="Captura-de-pantalla-2026-06-17-133544" border="0"></a>
+
+<a href="https://ibb.co/PsGdHRt3"><img src="https://i.ibb.co/WNvLJQsq/Captura-de-pantalla-2026-06-17-133509.png" alt="Captura-de-pantalla-2026-06-17-133509" border="0"></a>
 
 </body>
 </html>
