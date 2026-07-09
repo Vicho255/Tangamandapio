@@ -52,6 +52,20 @@ CREATE TABLE recordatorios (
     fecha_creacion TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
+-- Tabla de logs (registro de actividad)
+CREATE TABLE logs (
+    id_log SERIAL PRIMARY KEY,
+    id_usuario INTEGER NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    accion VARCHAR(50) NOT NULL,          -- 'crear', 'editar', 'eliminar', 'cambiar_estado'
+    tabla_afectada VARCHAR(50) NOT NULL,  -- 'tareas', 'categorias', 'recordatorios'
+    id_registro INTEGER,                  -- ID del registro afectado
+    descripcion TEXT,
+    fecha TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_logs_usuario ON logs (id_usuario);
+CREATE INDEX idx_logs_fecha ON logs (fecha DESC);
+
 -- =====================================================
 -- Índices para mejorar rendimiento
 -- =====================================================
